@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jeu — Valide ou Invalide ?</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a33; --muted:#a9b2d3; --text:#e9ecff; --good:#2ecc71; --bad:#ff5c7a; --accent:#7aa2ff; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 0%, #16224a 0%, var(--bg) 55%, #070a14 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .app {
+      width: min(960px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(18,26,51,0.75);
+      border: 1px solid rgba(122,162,255,0.18);
+      backdrop-filter: blur(8px);
+    }
+    .title { display: grid; gap: 4px; }
+    .title h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+    .title p { margin: 0; color: var(--muted); font-size: 13px; }
+    .hud { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill b { color: var(--text); font-weight: 650; }
+    .card {
+      border-radius: 18px;
+      background: rgba(18,26,51,0.85);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.35);
+      overflow: hidden;
+    }
+    .card .body { padding: 18px; display: grid; gap: 14px; }
+    .qmeta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .qtext {
+      white-space: pre-line;
+      line-height: 1.5;
+      font-size: 16px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+    }
+    button.choice {
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 14px 12px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 650;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    button.choice:active { transform: translateY(1px); }
+    button.choice:hover { background: rgba(255,255,255,0.10); border-color: rgba(122,162,255,0.35); }
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.10);
+      color: var(--muted);
+    }
+    .feedback {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.06);
+      line-height: 1.45;
+    }
+    .feedback.show { display: block; }
+    .feedback.good { border-color: rgba(46,204,113,0.45); background: rgba(46,204,113,0.10); }
+    .feedback.bad  { border-color: rgba(255,92,122,0.45); background: rgba(255,92,122,0.10); }
+    .feedback .line1 { font-weight: 700; margin-bottom: 4px; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .leftActions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-weight: 650;
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.10); border-color: rgba(122,162,255,0.35); }
+    .btn.primary { background: rgba(122,162,255,0.18); border-color: rgba(122,162,255,0.35); }
+    .btn.primary:hover { background: rgba(122,162,255,0.26); }
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      user-select: none;
+    }
+    .toggle input { transform: translateY(1px); }
+    footer {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 6px 0 0;
+    }
+    .results {
+      display: none;
+      padding: 18px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.18);
+    }
+    .results.show { display: block; }
+    .results h2 { margin: 0 0 8px; font-size: 16px; }
+    .results p { margin: 0 0 12px; color: var(--muted); }
+    .review {
+      display: grid;
+      gap: 10px;
+    }
+    .reviewItem {
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.05);
+      padding: 12px;
+    }
+    .reviewItem .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+    }
+    .tag.good { border-color: rgba(46,204,113,0.45); background: rgba(46,204,113,0.10); }
+    .tag.bad  { border-color: rgba(255,92,122,0.45); background: rgba(255,92,122,0.10); }
+    .muted { color: var(--muted); }
+    .progressWrap { display: grid; gap: 8px; }
+    .progressBar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+    .progressBar > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(122,162,255,0.9), rgba(46,204,113,0.9));
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+    @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Jeu questionnaire logique">
+    <header>
+      <div class="title">
+        <h1>Valide ou Invalide ?</h1>
+        <p>Réponds selon la <b>forme logique</b> (pas selon le contenu).</p>
+      </div>
+      <div class="hud">
+        <div class="pill">Question <b id="hudQ">1</b>/<b id="hudTotal">10</b></div>
+        <div class="pill">Score <b id="hudScore">0</b></div>
+        <div class="pill">Bonnes réponses <b id="hudCorrect">0</b></div>
+      </div>
+    </header>
+
+    <div class="card" aria-live="polite">
+      <div class="body">
+        <div class="progressWrap">
+          <div class="qmeta">
+            <div id="qLabel">Question #1</div>
+            <div class="muted">Raccourcis : <span class="kbd">V</span> / <span class="kbd">I</span> / <span class="kbd">Entrée</span></div>
+          </div>
+          <div class="progressBar" aria-hidden="true"><div id="progressFill"></div></div>
+        </div>
+
+        <div id="qText" class="qtext"></div>
+
+        <div class="choices" role="group" aria-label="Choix de réponse">
+          <button class="choice" id="btnV" type="button">
+            Valide <span class="kbd">V</span>
+          </button>
+          <button class="choice" id="btnI" type="button">
+            Invalide <span class="kbd">I</span>
+          </button>
+        </div>
+
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+
+        <div class="actions">
+          <div class="leftActions">
+            <label class="toggle" title="Afficher l'explication après chaque réponse">
+              <input id="toggleExplain" type="checkbox" checked />
+              Montrer l’explication
+            </label>
+            <label class="toggle" title="Activer un compte à rebours par question">
+              <input id="toggleTimer" type="checkbox" />
+              Chrono (20s)
+            </label>
+          </div>
+          <div class="rightActions">
+            <button class="btn" id="btnRestart" type="button">Recommencer</button>
+            <button class="btn primary" id="btnNext" type="button" disabled>Suivant</button>
+          </div>
+        </div>
+
+        <div id="timerLine" class="pill" style="display:none; width: fit-content;">
+          Temps : <b id="timerVal">20</b>s
+        </div>
+      </div>
+
+      <div class="results" id="results">
+        <h2>Résultats</h2>
+        <p id="resultsSummary"></p>
+        <div class="review" id="review"></div>
+      </div>
+    </div>
+
+    <footer>
+      Astuce : une déduction est <b>valide</b> si la conclusion ne peut pas être fausse quand les prémisses sont vraies.
+    </footer>
+  </div>
+
+  <script>
+    // ===== Données (10 questions) =====
+    const QUESTIONS = [
+      {
+        id: 1,
+        text: "Tous les mammifères sont des animaux.\nOr, tous les chiens sont des mammifères.\nDonc, tous les chiens sont des animaux.",
+        answer: "V",
+        explain: "Valide : syllogisme (transitivité de l’inclusion)."
+      },
+      {
+        id: 2,
+        text: "Si une action est illégale, alors elle est immorale.\nCette action est immorale.\nDonc, elle est illégale.",
+        answer: "I",
+        explain: "Invalide : affirmation du conséquent (Si P→Q, Q, donc P)."
+      },
+      {
+        id: 3,
+        text: "Si je réussis l’examen, je serai soulagé.\nJe n’ai pas réussi l’examen.\nDonc, je ne suis pas soulagé.",
+        answer: "I",
+        explain: "Invalide : négation de l’antécédent (Si P→Q, ¬P, donc ¬Q)."
+      },
+      {
+        id: 4,
+        text: "Tous les philosophes aiment réfléchir.\nMarie aime réfléchir.\nDonc, Marie est philosophe.",
+        answer: "I",
+        explain: "Invalide : conversion illégitime (Tous P sont Q n’implique pas Tous Q sont P)."
+      },
+      {
+        id: 5,
+        text: "Si un pays est démocratique, alors il respecte la liberté d’expression.\nCe pays respecte la liberté d’expression.\nDonc, ce pays est démocratique.",
+        answer: "I",
+        explain: "Invalide : affirmation du conséquent."
+      },
+      {
+        id: 6,
+        text: "Aucun reptile n’est un mammifère.\nOr, tous les serpents sont des reptiles.\nDonc, aucun serpent n’est un mammifère.",
+        answer: "V",
+        explain: "Valide : syllogisme avec quantificateur négatif (Aucun R n’est M)."
+      },
+      {
+        id: 7,
+        text: "Si un médicament est efficace, alors il est recommandé par les médecins.\nCe médicament n’est pas recommandé par les médecins.\nDonc, il n’est pas efficace.",
+        answer: "V",
+        explain: "Valide : modus tollens (P→Q, ¬Q, donc ¬P)."
+      },
+      {
+        id: 8,
+        text: "Tous les étudiants en philosophie lisent des textes difficiles.\nPaul ne lit pas de textes difficiles.\nDonc, Paul n’est pas étudiant en philosophie.",
+        answer: "V",
+        explain: "Valide : contraposée (Tous P sont Q ; ¬Q ⇒ ¬P)."
+      },
+      {
+        id: 9,
+        text: "Si une théorie est vraie, alors elle est cohérente.\nCette théorie n’est pas cohérente.\nDonc, elle n’est pas vraie.",
+        answer: "V",
+        explain: "Valide : modus tollens."
+      },
+      {
+        id: 10,
+        text: "Certains animaux sont intelligents.\nOr, les dauphins sont des animaux.\nDonc, les dauphins sont intelligents.",
+        answer: "I",
+        explain: "Invalide : erreur de quantificateur (Certains A sont B n’implique pas que les dauphins le sont)."
+      }
+    ];
+
+    // ===== Utilitaires =====
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ===== État =====
+    let deck = [];
+    let idx = 0;
+    let score = 0;
+    let correctCount = 0;
+    let answered = false;
+    let history = []; // {q, user, correct}
+    let timerOn = false;
+    let timer = null;
+    let timeLeft = 20;
+
+    // ===== DOM =====
+    const hudQ = document.getElementById("hudQ");
+    const hudTotal = document.getElementById("hudTotal");
+    const hudScore = document.getElementById("hudScore");
+    const hudCorrect = document.getElementById("hudCorrect");
+
+    const qLabel = document.getElementById("qLabel");
+    const qText = document.getElementById("qText");
+    const feedback = document.getElementById("feedback");
+    const btnV = document.getElementById("btnV");
+    const btnI = document.getElementById("btnI");
+    const btnNext = document.getElementById("btnNext");
+    const btnRestart = document.getElementById("btnRestart");
+    const toggleExplain = document.getElementById("toggleExplain");
+    const toggleTimer = document.getElementById("toggleTimer");
+    const timerLine = document.getElementById("timerLine");
+    const timerVal = document.getElementById("timerVal");
+    const progressFill = document.getElementById("progressFill");
+
+    const results = document.getElementById("results");
+    const resultsSummary = document.getElementById("resultsSummary");
+    const review = document.getElementById("review");
+
+    // ===== Timer =====
+    function stopTimer() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = 20;
+      timerVal.textContent = String(timeLeft);
+      timerLine.style.display = "inline-flex";
+
+      timer = setInterval(() => {
+        if (answered) return;
+        timeLeft -= 1;
+        timerVal.textContent = String(timeLeft);
+        if (timeLeft <= 0) {
+          // Temps écoulé => réponse "aucune", on marque faux
+          stopTimer();
+          handleAnswer("∅", true);
+        }
+      }, 1000);
+    }
+
+    // ===== Rendu =====
+    function updateHUD() {
+      hudQ.textContent = String(Math.min(idx + 1, deck.length));
+      hudTotal.textContent = String(deck.length);
+      hudScore.textContent = String(score);
+      hudCorrect.textContent = String(correctCount);
+
+      const pct = deck.length ? (idx / deck.length) * 100 : 0;
+      progressFill.style.width = `${pct}%`;
+    }
+
+    function showQuestion() {
+      // Si fin du deck => résultats
+      if (idx >= deck.length) {
+        showResults();
+        return;
+      }
+
+      const q = deck[idx];
+      answered = false;
+      feedback.className = "feedback";
+      feedback.textContent = "";
+      btnNext.disabled = true;
+
+      results.classList.remove("show");
+
+      qLabel.textContent = `Question #${q.id}`;
+      qText.textContent = q.text;
+
+      updateHUD();
+
+      // Timer
+      timerOn = toggleTimer.checked;
+      stopTimer();
+      timerLine.style.display = "none";
+      if (timerOn) startTimer();
+    }
+
+    function showFeedback(isCorrect, q, user) {
+      const showExplain = toggleExplain.checked;
+
+      const goodLine = "✅ Correct.";
+      const badLine = user === "∅"
+        ? `⏱️ Temps écoulé. La bonne réponse était : ${q.answer}`
+        : `❌ Incorrect. La bonne réponse était : ${q.answer}`;
+
+      feedback.classList.add("show");
+      feedback.classList.add(isCorrect ? "good" : "bad");
+
+      const line1 = isCorrect ? goodLine : badLine;
+      const exp = showExplain ? `\n💡 ${q.explain}` : "";
+
+      feedback.textContent = line1 + exp;
+    }
+
+    // ===== Logique de jeu =====
+    function handleAnswer(choice, fromTimeout = false) {
+      if (answered) return;
+      answered = true;
+
+      stopTimer();
+
+      const q = deck[idx];
+      const isCorrect = (choice === q.answer);
+
+      history.push({ q, user: choice, correct: isCorrect });
+
+      if (isCorrect) {
+        score += 1;
+        correctCount += 1;
+      }
+
+      showFeedback(isCorrect, q, choice);
+
+      btnNext.disabled = false;
+
+      // Si réponse via timeout, on grise un peu les boutons (simple UX)
+      if (fromTimeout) {
+        btnV.blur(); btnI.blur();
+      }
+
+      updateHUD();
+    }
+
+    function nextQuestion() {
+      if (!answered) return;
+      idx += 1;
+      showQuestion();
+    }
+
+    function restartGame() {
+      stopTimer();
+      deck = shuffle(QUESTIONS);
+      idx = 0;
+      score = 0;
+      correctCount = 0;
+      history = [];
+      answered = false;
+
+      // Réinitialise progress bar au tout début
+      progressFill.style.width = "0%";
+      showQuestion();
+    }
+
+    // ===== Résultats =====
+    function showResults() {
+      stopTimer();
+      // Barre à 100%
+      progressFill.style.width = "100%";
+
+      // Cache l'interface question (boutons) visuellement via désactivation + feedback
+      btnNext.disabled = true;
+      feedback.className = "feedback show";
+      feedback.textContent = "Fin du quiz.";
+
+      // Résumé
+      resultsSummary.textContent = `Score final : ${score}/${deck.length}. (${correctCount} bonne(s) réponse(s))`;
+
+      // Revue
+      review.innerHTML = "";
+      history.forEach((h, i) => {
+        const div = document.createElement("div");
+        div.className = "reviewItem";
+
+        const top = document.createElement("div");
+        top.className = "top";
+
+        const left = document.createElement("div");
+        left.textContent = `#${h.q.id} — Ta réponse : ${h.user === "∅" ? "Aucune (temps)" : h.user} — Bonne : ${h.q.answer}`;
+
+        const tag = document.createElement("span");
+        tag.className = "tag " + (h.correct ? "good" : "bad");
+        tag.textContent = h.correct ? "OK" : "À revoir";
+
+        top.appendChild(left);
+        top.appendChild(tag);
+
+        const text = document.createElement("div");
+        text.className = "muted";
+        text.style.whiteSpace = "pre-line";
+        text.style.marginBottom = "8px";
+        text.textContent = h.q.text;
+
+        const exp = document.createElement("div");
+        exp.style.whiteSpace = "pre-line";
+        exp.textContent = `💡 ${h.q.explain}`;
+
+        div.appendChild(top);
+        div.appendChild(text);
+        div.appendChild(exp);
+
+        review.appendChild(div);
+      });
+
+      results.classList.add("show");
+
+      // Met HUD question sur total
+      hudQ.textContent = String(deck.length);
+      updateHUD();
+    }
+
+    // ===== Events =====
+    btnV.addEventListener("click", () => handleAnswer("V"));
+    btnI.addEventListener("click", () => handleAnswer("I"));
+    btnNext.addEventListener("click", nextQuestion);
+    btnRestart.addEventListener("click", restartGame);
+
+    toggleTimer.addEventListener("change", () => {
+      // si on active le timer en plein milieu, on le démarre pour la question courante
+      if (!answered) {
+        if (toggleTimer.checked) startTimer();
+        else { stopTimer(); timerLine.style.display = "none"; }
+      }
+    });
+
+    // Raccourcis clavier : V / I / Entrée (suivant)
+    window.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (key === "v") handleAnswer("V");
+      if (key === "i") handleAnswer("I");
+      if (key === "enter") {
+        if (!btnNext.disabled) nextQuestion();
+      }
+    });
+
+    // ===== Init =====
+    restartGame();
+  </script>
+</body>
+</html>
